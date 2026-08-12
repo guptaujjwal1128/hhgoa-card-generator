@@ -1,36 +1,123 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HH Goa 2026 Card Generator
 
-## Getting Started
+A mobile-first web tool for turning a photo into a branded HH Goa 2026 PFP frame or Builder ID. Graphics are rendered locally in the browser, downloadable as full-resolution PNGs, and publishable through share pages with X/Twitter and Open Graph image previews.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+### PFP Frame
+
+- Green, pink, and yellow HH Goa frame artwork.
+- Square `1200 × 1200` output.
+- Automatic cover crop with precise X, Y, and zoom controls.
+
+### Builder ID
+
+- Green, pink, and yellow card artwork.
+- Landscape `1280 × 720` and portrait `720 × 1280` outputs.
+- Random Builder ID generated once when Builder mode is first selected and retained while editing.
+- Required name and searchable/custom role fields, each limited to 25 characters.
+- Searchable multi-select tech stack with custom entries and a five-item limit.
+- Automatic Gemini-generated Builder title with manual regeneration.
+
+### Shared experience
+
+- JPG, PNG, WebP, AVIF, HEIC, and HEIF uploads up to 15 MB.
+- Large images normalized to a maximum 4096 px working dimension.
+- High-quality live Canvas preview using the same renderer as export.
+- Full-resolution PNG download.
+- Share on X with a prepared caption, public share URL, and `#FrameInGoa`.
+- Public JPEGs stored in Google Cloud Storage.
+- Share pages with `og:image`, `twitter:image`, exact card dimensions, a visible card, and download link.
+- Responsive desktop and mobile layouts.
+- No Team Frame, account system, or advanced free-form editor.
+
+## Architecture
+
+The project uses a feature-based structure with a functional core and small adapters:
+
+```text
+Upload + fields
+      ↓
+useCardGenerator
+      ├── image decoder and crop calculations
+      ├── Gemini title API
+      └── Canvas renderer
+              ├── live preview
+              ├── PNG download
+              └── compressed JPEG
+                         ↓
+                  POST /api/cards
+                         ↓
+              Google Cloud Storage
+                         ↓
+              /share/[id] → X / OG preview
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- `src/app` — pages and server-side API routes.
+- `src/features/card-generator` — UI, orchestration hook, pure domain functions, and external adapters.
+- `src/utils` — shared types, text, constants, theme tokens, validation, and template coordinates.
+- `src/assets/cards` — supplied PFP and Builder artwork.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The original photo stays in the browser. Only the completed, compressed share JPEG is uploaded when the user selects **Share on X**.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Technology
 
-## Learn More
+- Next.js 16.3 App Router, React 19, and strict TypeScript.
+- Canvas 2D for preview and image export.
+- Gemini 3.1 Flash-Lite with minimal thinking and a 32-token output cap.
+- `heic-to` for iPhone HEIC/HEIF conversion.
+- Zod for form and API validation.
+- Google Cloud Storage for generated share images.
+- Vitest, ESLint, and Prettier for verification.
 
-To learn more about Next.js, take a look at the following resources:
+## Local setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Requires Node.js 20.19 or newer.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## Deploy on Vercel
+Open [http://localhost:3000](http://localhost:3000).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Preview and PNG download work without external credentials. Gemini credentials are required for generated titles, and GCP credentials are required for public sharing.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Environment variables
+
+| Variable                    | Purpose                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`       | Public deployment origin used in generated share URLs, without a trailing slash. |
+| `GEMINI_API_KEY`            | Server-only key for Builder title generation.                                    |
+| `GOOGLE_CLOUD_PROJECT`      | GCP project containing the card bucket.                                          |
+| `GCP_CARD_BUCKET`           | Bucket name used for generated JPEGs.                                            |
+| `GCP_CARD_PUBLIC_BASE_URL`  | Public bucket base URL, normally `https://storage.googleapis.com/<bucket>`.      |
+| `GOOGLE_CLOUD_CLIENT_EMAIL` | Service-account email used by the server to upload cards.                        |
+| `GOOGLE_CLOUD_PRIVATE_KEY`  | Service-account private key; preserve embedded `\n` line breaks.                 |
+
+The bucket must grant `roles/storage.objectViewer` to `allUsers` so social crawlers can fetch the generated images. Use a dedicated bucket containing only generated share cards, and configure an object lifecycle rule if cards should expire.
+
+Never expose the Gemini key or GCP service-account credentials through `NEXT_PUBLIC_*` variables.
+
+## Commands
+
+```bash
+npm run dev           # start development
+npm run format        # format files
+npm run format:check  # verify formatting
+npm run lint          # run ESLint
+npm run test          # run unit and API tests
+npm run build         # create the production webpack build
+npm run check         # lint, test, and build
+npm start             # serve a completed production build
+```
+
+The project explicitly builds with webpack because the current Turbopack release incorrectly reports the large client hook as an unresolved module during production builds.
+
+## Project references
+
+- [THEME.md](./THEME.md) — concise visual system and source-of-truth location.
+- [plan.md](./plan.md) — implementation architecture and decisions.
+- [AGENTS.md](./AGENTS.md) — repository-specific coding-agent rules.
+- [license.txt](./license.txt) — project license.
