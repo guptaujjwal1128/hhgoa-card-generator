@@ -1,5 +1,6 @@
 import { CardGenerator } from "@/features/card-generator/components/card-generator";
 import { EVENT_YEAR } from "@/utils/constants";
+import { SOCIAL_PROFILES } from "@/utils/social-profiles";
 import { TEXT } from "@/utils/texts";
 
 export default function Home() {
@@ -40,9 +41,29 @@ export default function Home() {
       </main>
 
       <footer className="site-footer">
-        <span>{TEXT.footer.event}</span>
-        <strong>{TEXT.footer.hashtag}</strong>
-        <span>{TEXT.footer.studio}</span>
+        <span className="site-footer__event">{TEXT.footer.event}</span>
+        <strong className="site-footer__hashtag">{TEXT.footer.hashtag}</strong>
+        <nav className="social-profiles" aria-label={TEXT.footer.socialLabel}>
+          <div className="social-profiles__links">
+            {SOCIAL_PROFILES.map((profile) =>
+              profile.href ? (
+                <a
+                  href={profile.href}
+                  key={profile.label}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {profile.label}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span className="social-profile--pending" key={profile.label}>
+                  {profile.label}
+                </span>
+              ),
+            )}
+          </div>
+        </nav>
       </footer>
     </>
   );

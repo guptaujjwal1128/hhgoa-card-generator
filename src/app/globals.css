@@ -765,8 +765,7 @@ button:disabled {
 
 .section-title-row,
 .position-control,
-.preview-heading,
-.site-footer {
+.preview-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -956,6 +955,10 @@ button:disabled {
   width: min(1320px, calc(100% - 48px));
   margin: 0 auto;
   padding: 28px 0 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
   color: var(--yellow);
   border-top: 1px solid color-mix(in srgb, var(--yellow) 50%, transparent);
   font-size: 0.62rem;
@@ -963,9 +966,52 @@ button:disabled {
   text-transform: uppercase;
 }
 
-.site-footer strong {
+.site-footer__hashtag {
   font-family: var(--font-display), serif;
   font-size: 2rem;
+}
+
+.social-profiles {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.social-profiles__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.social-profiles__links a,
+.social-profile--pending {
+  min-height: 32px;
+  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--yellow);
+  border: 1px solid color-mix(in srgb, var(--yellow) 60%, transparent);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  transition:
+    color var(--motion-duration) var(--motion-easing),
+    background-color var(--motion-duration) var(--motion-easing),
+    transform var(--motion-duration) var(--motion-easing);
+}
+
+.social-profiles__links a:hover,
+.social-profiles__links a:focus-visible {
+  color: var(--green);
+  background: var(--yellow);
+  transform: translateY(-2px);
+}
+
+.social-profile--pending {
+  cursor: default;
+  opacity: 0.62;
 }
 
 .share-page {
@@ -1336,25 +1382,22 @@ button:disabled {
   }
 
   .site-footer {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    row-gap: 12px;
-    align-items: center;
-  }
-
-  .site-footer > span:first-child {
-    grid-column: 1 / -1;
-    justify-self: center;
+    padding-block: 24px 32px;
+    grid-template-columns: 1fr;
+    gap: 14px;
     text-align: center;
   }
 
-  .site-footer strong {
-    justify-self: start;
+  .site-footer__hashtag {
     font-size: 1.5rem;
   }
 
-  .site-footer > span:last-child {
-    justify-self: end;
+  .social-profiles {
+    justify-content: center;
+  }
+
+  .social-profiles__links {
+    justify-content: center;
   }
 
   .share-page {

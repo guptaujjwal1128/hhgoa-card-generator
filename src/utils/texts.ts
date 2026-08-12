@@ -109,8 +109,8 @@ export const TEXT = {
   },
   footer: {
     event: "Goa, India · 28–31 Oct 2026",
-    studio: "2:47 PM Studio",
     hashtag: "#FrameInGoa",
+    socialLabel: "Social profiles",
   },
   titleGeneration: {
     instruction:
