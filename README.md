@@ -1,74 +1,50 @@
 # HH Goa 2026 Card Generator
 
-A mobile-first web tool for turning a photo into a branded HH Goa 2026 PFP frame or Builder ID. Graphics are rendered locally in the browser, downloadable as full-resolution PNGs, and publishable through share pages with X/Twitter and Open Graph image previews.
+> ## [Open the live site →](https://hhgoa-card-generator-alpha.vercel.app/)
+
+A mobile-first tool that turns a photo into a branded HH Goa 2026 PFP or Builder ID, ready to download and share on X.
 
 ## Features
 
-### PFP Frame
-
-- Green, pink, and yellow HH Goa frame artwork.
-- Square `1200 × 1200` output.
-- Automatic cover crop with precise X, Y, and zoom controls.
-
-### Builder ID
-
-- Green, pink, and yellow card artwork.
-- Landscape `1280 × 720` and portrait `720 × 1280` outputs.
-- Random Builder ID generated once when Builder mode is first selected and retained while editing.
-- Required name and searchable/custom role fields, each limited to 25 characters.
-- Searchable multi-select tech stack with custom entries and a five-item limit.
-- Automatic Gemini-generated Builder title with manual regeneration.
-
-### Shared experience
-
+- Three HH Goa themes: green, pink, and yellow.
+- PFP frames with `1200 × 1200` PNG output.
+- Builder IDs in landscape (`1280 × 720`) and portrait (`720 × 1280`).
+- Searchable custom roles and a five-item tech-stack selector.
+- Short Builder titles generated with Gemini.
+- Precise photo position and zoom controls.
 - JPG, PNG, WebP, AVIF, HEIC, and HEIF uploads up to 15 MB.
-- Large images normalized to a maximum 4096 px working dimension.
-- High-quality live Canvas preview using the same renderer as export.
-- Full-resolution PNG download.
-- Share on X with a prepared caption, public share URL, and `#FrameInGoa`.
-- Public JPEGs stored in Google Cloud Storage.
-- Share pages with `og:image`, `twitter:image`, exact card dimensions, a visible card, and download link.
-- Responsive desktop and mobile layouts.
-- No Team Frame, account system, or advanced free-form editor.
+- High-quality browser preview and full-resolution download.
+- Share on X with a prepared caption and `#FrameInGoa`.
+- Public share pages with X/Twitter and Open Graph image previews.
+- No login or signup required.
 
-## Architecture
+## How it works
 
-The project uses a feature-based structure with a functional core and small adapters:
+1. Upload a photo.
+2. Choose a PFP frame or create a Builder ID.
+3. Adjust the photo and details.
+4. Download the PNG or publish a share link for X.
+
+The original photo stays in the browser. A compressed JPEG of the completed design is uploaded to Google Cloud Storage only when **Share on X** is selected.
+
+## Tech stack
+
+- Next.js 16.3, React 19, and TypeScript.
+- Canvas 2D for previews and image exports.
+- Gemini 3.1 Flash-Lite for Builder titles.
+- Google Cloud Storage for public share images.
+- `heic-to`, Zod, Vitest, ESLint, and Prettier.
+
+## Project structure
 
 ```text
-Upload + fields
-      ↓
-useCardGenerator
-      ├── image decoder and crop calculations
-      ├── Gemini title API
-      └── Canvas renderer
-              ├── live preview
-              ├── PNG download
-              └── compressed JPEG
-                         ↓
-                  POST /api/cards
-                         ↓
-              Google Cloud Storage
-                         ↓
-              /share/[id] → X / OG preview
+src/app                         Pages and API routes
+src/features/card-generator     UI, state, domain logic, and adapters
+src/utils                       Types, text, constants, and theme tokens
+src/assets/cards                PFP and Builder artwork
 ```
 
-- `src/app` — pages and server-side API routes.
-- `src/features/card-generator` — UI, orchestration hook, pure domain functions, and external adapters.
-- `src/utils` — shared types, text, constants, theme tokens, validation, and template coordinates.
-- `src/assets/cards` — supplied PFP and Builder artwork.
-
-The original photo stays in the browser. Only the completed, compressed share JPEG is uploaded when the user selects **Share on X**.
-
-## Technology
-
-- Next.js 16.3 App Router, React 19, and strict TypeScript.
-- Canvas 2D for preview and image export.
-- Gemini 3.1 Flash-Lite with minimal thinking and a 32-token output cap.
-- `heic-to` for iPhone HEIC/HEIF conversion.
-- Zod for form and API validation.
-- Google Cloud Storage for generated share images.
-- Vitest, ESLint, and Prettier for verification.
+The code uses feature-based modules, keeps rendering logic separate from UI components, and shares one Canvas renderer between preview and export.
 
 ## Local setup
 
@@ -80,44 +56,34 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Preview and download work without external credentials.
 
-Preview and PNG download work without external credentials. Gemini credentials are required for generated titles, and GCP credentials are required for public sharing.
+## Environment variables
 
-### Environment variables
+| Variable                    | Used for                                                |
+| --------------------------- | ------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`       | Production origin used in share URLs.                   |
+| `GEMINI_API_KEY`            | Builder-title generation.                               |
+| `GOOGLE_CLOUD_PROJECT`      | GCP project containing the bucket.                      |
+| `GCP_CARD_BUCKET`           | Bucket used for generated share images.                 |
+| `GCP_CARD_PUBLIC_BASE_URL`  | Public bucket URL.                                      |
+| `GOOGLE_CLOUD_CLIENT_EMAIL` | Service-account email for uploads.                      |
+| `GOOGLE_CLOUD_PRIVATE_KEY`  | Service-account private key; preserve `\n` line breaks. |
 
-| Variable                    | Purpose                                                                          |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`       | Public deployment origin used in generated share URLs, without a trailing slash. |
-| `GEMINI_API_KEY`            | Server-only key for Builder title generation.                                    |
-| `GOOGLE_CLOUD_PROJECT`      | GCP project containing the card bucket.                                          |
-| `GCP_CARD_BUCKET`           | Bucket name used for generated JPEGs.                                            |
-| `GCP_CARD_PUBLIC_BASE_URL`  | Public bucket base URL, normally `https://storage.googleapis.com/<bucket>`.      |
-| `GOOGLE_CLOUD_CLIENT_EMAIL` | Service-account email used by the server to upload cards.                        |
-| `GOOGLE_CLOUD_PRIVATE_KEY`  | Service-account private key; preserve embedded `\n` line breaks.                 |
-
-The bucket must grant `roles/storage.objectViewer` to `allUsers` so social crawlers can fetch the generated images. Use a dedicated bucket containing only generated share cards, and configure an object lifecycle rule if cards should expire.
-
-Never expose the Gemini key or GCP service-account credentials through `NEXT_PUBLIC_*` variables.
+The service account needs `roles/storage.objectCreator`. Grant `roles/storage.objectViewer` to `allUsers` so social crawlers can load previews. Never expose Gemini or GCP credentials through a `NEXT_PUBLIC_*` variable.
 
 ## Commands
 
 ```bash
-npm run dev           # start development
-npm run format        # format files
-npm run format:check  # verify formatting
-npm run lint          # run ESLint
-npm run test          # run unit and API tests
-npm run build         # create the production webpack build
-npm run check         # lint, test, and build
-npm start             # serve a completed production build
+npm run dev           # development server
+npm run check         # lint, tests, and production build
+npm run test          # unit and API tests
+npm run build         # production webpack build
+npm start             # serve the production build
 ```
 
-The project explicitly builds with webpack because the current Turbopack release incorrectly reports the large client hook as an unresolved module during production builds.
+## Documentation
 
-## Project references
-
-- [THEME.md](./THEME.md) — concise visual system and source-of-truth location.
-- [plan.md](./plan.md) — implementation architecture and decisions.
-- [AGENTS.md](./AGENTS.md) — repository-specific coding-agent rules.
-- [license.txt](./license.txt) — project license.
+- [Visual theme](./THEME.md)
+- [Agents Guidance](./AGENTS.md)
+- [License](./license.txt)
